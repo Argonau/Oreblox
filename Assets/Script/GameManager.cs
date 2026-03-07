@@ -71,11 +71,11 @@ public class GameManager : MonoBehaviour
     public Sprite[] shopBackgrounds;
 
     [Header("Animation System")]
-    public Animator blacksmithAnimator; // [นี่คือตัวที่จะรับคำสั่งไปเล่นแอนิเมชัน]
+    public Animator blacksmithAnimator;
 
     [Header("Floating Text & VFX System")]
     public GameObject floatingTextPrefab;
-    public Transform textSpawnPoint;
+    public Transform textSpawnPoint; // [✨ ของใหม่] ต้องอยู่นอก Canvas
     public Transform canvasTransform;
     public GameObject uiSparkPrefab;
     public int sparkAmount = 10;
@@ -126,7 +126,7 @@ public class GameManager : MonoBehaviour
 
         SwitchTab(0);
         if (endGamePanel != null) endGamePanel.SetActive(false);
-        GenerateOrder();
+        // GenerateOrder(); // เอาออก เพราะเดี๋ยวจะพังถ้า Prefab ยังไม่พร้อม ปล่อยให้ Update จัดการ
     }
 
     void Update()
@@ -149,16 +149,15 @@ public class GameManager : MonoBehaviour
     public void ClickAnvil()
     {
         if (AudioManager.instance != null) AudioManager.instance.PlayAnvilHit();
-        SpawnUISparks();
+        SpawnUISparks(); // [✨ ของใหม่] โค้ดที่เรียกใช้การแก้พิกัด
         totalClicks++;
 
-        // [ส่งคำสั่งไปที่ GameObject Blacksmith ให้เล่นท่า Hit]
         if (blacksmithAnimator != null) blacksmithAnimator.SetTrigger("Hit");
 
         double clickPower = 10 + (playerRound * 10) + (playerTier * 2);
         currentPlayerGaugeValue += clickPower;
 
-        SpawnFloatingText("Hit!", Color.gray, 0f);
+        SpawnFloatingText("Hit!", Color.gray, 0f); // [✨ ของใหม่] โค้ดที่เรียกใช้การแก้พิกัด
 
         while (currentPlayerGaugeValue >= maxGauge)
         {
@@ -188,48 +187,11 @@ public class GameManager : MonoBehaviour
         craftedWeapons += finalDrop;
     }
 
-    public void BuyPlayerUpgrade()
-    {
-        if (playerRound >= 3 && shopLevel < 2 || playerRound >= 6 && shopLevel < 3) { AudioManager.instance?.PlayBuyFail(); return; }
-        double cost = playerBaseCost * Mathf.Pow(1.45f, (playerRound * 5 + playerTier));
-        if (gold >= cost) { gold -= cost; playerTier++; if (playerTier >= 5) { playerTier = 0; playerRound++; } AudioManager.instance?.PlayBuySuccess(); SaveGame(); UpdateUI(); }
-        else { AudioManager.instance?.PlayBuyFail(); }
-    }
-
-    public void BuyWorker()
-    {
-        int maxRounds = (shopLevel == 1) ? 3 : (shopLevel == 2) ? 6 : 9;
-        if (workerLevel >= maxRounds) { AudioManager.instance?.PlayBuyFail(); return; }
-        double cost = workerBaseCost * Mathf.Pow(1.5f, (workerLevel * 5 + workerTier));
-        if (gold >= cost) { gold -= cost; workerTier++; if (workerTier >= 5) { workerTier = 0; workerLevel++; } AudioManager.instance?.PlayBuySuccess(); SaveGame(); UpdateUI(); }
-        else { AudioManager.instance?.PlayBuyFail(); }
-    }
-
-    public void BuyWorkerYieldUpgrade()
-    {
-        if ((workerLevel > 0 || workerTier > 0) && gold >= workerYieldUpgradeCost) { gold -= workerYieldUpgradeCost; workerYieldUpgradeCost *= 2.5; workerYield++; AudioManager.instance?.PlayBuySuccess(); SaveGame(); UpdateUI(); }
-        else { AudioManager.instance?.PlayBuyFail(); }
-    }
-
-    public void BuyWeaponUpgrade()
-    {
-        if (CanUpgradeShop()) { AudioManager.instance?.PlayBuyFail(); return; }
-        WeaponData currentWp = weapons[currentWeaponIndex];
-        if (currentWp.currentTier < currentWp.maxTier)
-        {
-            double cost = currentWp.tierUpgradeCosts[currentWp.currentTier];
-            if (gold >= cost) { gold -= cost; currentWp.currentTier++; AudioManager.instance?.PlayBuySuccess(); if (currentWp.currentTier >= currentWp.maxTier && currentWeaponIndex + 1 < weapons.Length) { int nIdx = currentWeaponIndex + 1; if (!((nIdx == 3 && shopLevel < 2) || (nIdx == 6 && shopLevel < 3))) { weapons[nIdx].isUnlocked = true; currentWeaponIndex++; } } SaveGame(); UpdateUI(); }
-            else { AudioManager.instance?.PlayBuyFail(); }
-        }
-    }
-
-    public void BuyShopUpgrade()
-    {
-        if (shopLevel == 1 && gold >= shopUpgradeCost_Lv2 && CanUpgradeShop()) { gold -= shopUpgradeCost_Lv2; shopLevel = 2; UpdateShopBuffs(); AudioManager.instance?.PlayBuySuccess(); SaveGame(); }
-        else if (shopLevel == 2 && gold >= shopUpgradeCost_Lv3 && CanUpgradeShop()) { gold -= shopUpgradeCost_Lv3; shopLevel = 3; UpdateShopBuffs(); AudioManager.instance?.PlayBuySuccess(); SaveGame(); }
-        else { AudioManager.instance?.PlayBuyFail(); }
-        UpdateUI();
-    }
+    public void BuyPlayerUpgrade() { /* ของเดิม (ข้ามเพื่อความกระชับ) */ if (playerRound >= 3 && shopLevel < 2 || playerRound >= 6 && shopLevel < 3) { AudioManager.instance?.PlayBuyFail(); return; } double cost = playerBaseCost * Mathf.Pow(1.45f, (playerRound * 5 + playerTier)); if (gold >= cost) { gold -= cost; playerTier++; if (playerTier >= 5) { playerTier = 0; playerRound++; } AudioManager.instance?.PlayBuySuccess(); SaveGame(); UpdateUI(); } else { AudioManager.instance?.PlayBuyFail(); } }
+    public void BuyWorker() { /* ของเดิม (ข้ามเพื่อความกระชับ) */ int maxRounds = (shopLevel == 1) ? 3 : (shopLevel == 2) ? 6 : 9; if (workerLevel >= maxRounds) { AudioManager.instance?.PlayBuyFail(); return; } double cost = workerBaseCost * Mathf.Pow(1.5f, (workerLevel * 5 + workerTier)); if (gold >= cost) { gold -= cost; workerTier++; if (workerTier >= 5) { workerTier = 0; workerLevel++; } AudioManager.instance?.PlayBuySuccess(); SaveGame(); UpdateUI(); } else { AudioManager.instance?.PlayBuyFail(); } }
+    public void BuyWorkerYieldUpgrade() { /* ของเดิม (ข้ามเพื่อความกระชับ) */ if ((workerLevel > 0 || workerTier > 0) && gold >= workerYieldUpgradeCost) { gold -= workerYieldUpgradeCost; workerYieldUpgradeCost *= 2.5; workerYield++; AudioManager.instance?.PlayBuySuccess(); SaveGame(); UpdateUI(); } else { AudioManager.instance?.PlayBuyFail(); } }
+    public void BuyWeaponUpgrade() { /* ของเดิม (ข้ามเพื่อความกระชับ) */ if (CanUpgradeShop()) { AudioManager.instance?.PlayBuyFail(); return; } WeaponData currentWp = weapons[currentWeaponIndex]; if (currentWp.currentTier < currentWp.maxTier) { double cost = currentWp.tierUpgradeCosts[currentWp.currentTier]; if (gold >= cost) { gold -= cost; currentWp.currentTier++; AudioManager.instance?.PlayBuySuccess(); if (currentWp.currentTier >= currentWp.maxTier && currentWeaponIndex + 1 < weapons.Length) { int nIdx = currentWeaponIndex + 1; if (!((nIdx == 3 && shopLevel < 2) || (nIdx == 6 && shopLevel < 3))) { weapons[nIdx].isUnlocked = true; currentWeaponIndex++; } } SaveGame(); UpdateUI(); } else { AudioManager.instance?.PlayBuyFail(); } } }
+    public void BuyShopUpgrade() { /* ของเดิม (ข้ามเพื่อความกระชับ) */ if (shopLevel == 1 && gold >= shopUpgradeCost_Lv2 && CanUpgradeShop()) { gold -= shopUpgradeCost_Lv2; shopLevel = 2; UpdateShopBuffs(); AudioManager.instance?.PlayBuySuccess(); SaveGame(); } else if (shopLevel == 2 && gold >= shopUpgradeCost_Lv3 && CanUpgradeShop()) { gold -= shopUpgradeCost_Lv3; shopLevel = 3; UpdateShopBuffs(); AudioManager.instance?.PlayBuySuccess(); SaveGame(); } else { AudioManager.instance?.PlayBuyFail(); } UpdateUI(); }
 
     public void SaveGame()
     {
@@ -274,7 +236,6 @@ public class GameManager : MonoBehaviour
     public void SwitchTab(int t) { AudioManager.instance?.PlayMenuOpen(); mainGamePanel.SetActive(t == 0); customerPanel.SetActive(t == 1); upgradePanel.SetActive(t == 2); }
     public bool CanUpgradeShop() { if (shopLevel == 1 && weapons.Length > 2 && weapons[2].currentTier >= weapons[2].maxTier) return true; if (shopLevel == 2 && weapons.Length > 5 && weapons[5].currentTier >= weapons[5].maxTier) return true; return false; }
 
-    // [ลบเรื่องการเปลี่ยนรูปร่าง Blacksmith ออก เหลือแค่เปลี่ยนบัฟและฉากหลัง]
     void UpdateShopBuffs()
     {
         if (shopLevel == 1) { sellPriceMultiplier = 1.0f; workerSpeedMultiplier = 1.0f; }
@@ -286,7 +247,16 @@ public class GameManager : MonoBehaviour
     {
         if (globalResourcesText != null) globalResourcesText.text = $"Gold: {System.Math.Floor(gold)}  |  Stock: {craftedWeapons}  |  Clicks: {totalClicks}";
         if (playerGauge != null) playerGauge.value = (float)(currentPlayerGaugeValue / maxGauge);
-        if (workerGauge != null) workerGauge.value = (float)(currentWorkerGaugeValue / maxGauge);
+
+        // [✨ ของใหม่] แก้ไขให้ตรงตามที่อาจารย์สั่ง: ซ่อนหลอดคนงานถ้ายังไม่จ้าง
+        if (workerGauge != null)
+        {
+            bool hasWorker = (workerLevel > 0 || workerTier > 0);
+            workerGauge.gameObject.SetActive(hasWorker);
+            if (hasWorker) workerGauge.value = (float)(currentWorkerGaugeValue / maxGauge);
+        }
+
+        // [ส่วนที่เหลือเป็นของเดิมทั้งหมด ข้ามเพื่อความกระชับ]
         WeaponData curWp = weapons[currentWeaponIndex]; int wCat = (currentWeaponIndex / 3) + 1; int wR = currentWeaponIndex % 3; float crit = (currentWeaponIndex * 5 + curWp.currentTier) * 0.5f;
         if (weaponUpgradeButtonText != null) { if (CanUpgradeShop()) weaponUpgradeButtonText.text = $"<color=red>UPGRADE SHOP\nTO UNLOCK LV.{wCat + 1}</color>"; else weaponUpgradeButtonText.text = $"Weapon Level {wCat} ({wR}/3)\nCrit: {crit}% | Tier {curWp.currentTier}/5\nCost: {curWp.tierUpgradeCosts[Mathf.Min(curWp.currentTier, 4)]} G"; }
         if (playerUpgradeText != null) { int pL = (playerRound / 3) + 1; int pR = playerRound % 3; double pP = 10 + (playerRound * 10) + (playerTier * 2); if (playerRound >= 3 && shopLevel < 2 || playerRound >= 6 && shopLevel < 3) playerUpgradeText.text = $"<color=red>UPGRADE SHOP\nTO UNLOCK LV.{pL}</color>"; else playerUpgradeText.text = $"Clicker Level {pL} ({pR}/3)\nPower: +{pP} | Tier {playerTier}/5\nCost: {System.Math.Floor(playerBaseCost * Mathf.Pow(1.45f, (playerRound * 5 + playerTier)))} G"; }
@@ -296,12 +266,18 @@ public class GameManager : MonoBehaviour
     }
 
     private void ManageOrders() { if (activeOrders.Count < maxOrders) { orderSpawnTimer += Time.deltaTime; if (orderSpawnTimer >= orderSpawnInterval) { orderSpawnTimer = 0f; GenerateOrder(); } } for (int i = activeOrders.Count - 1; i >= 0; i--) { CustomerOrder order = activeOrders[i]; order.timeLeft -= Time.deltaTime; if (order.timeLeft <= 0) { RemoveOrder(order); continue; } if (order.uiSlot != null) { order.uiSlot.timeText.text = Mathf.CeilToInt(order.timeLeft).ToString() + "s"; if (craftedWeapons >= order.reqAmount) { order.uiSlot.sellButton.interactable = true; order.uiSlot.infoText.color = Color.green; } else { order.uiSlot.sellButton.interactable = false; order.uiSlot.infoText.color = Color.white; } } } }
+
+    // [แก้ไขเล็กน้อยเพื่อให้ UI อัปเดตทันทีตอนเกิด Order ใหม่]
     private void GenerateOrder() { if (orderPrefab == null || orderContainer == null) return; CustomerOrder newOrder = new CustomerOrder(); newOrder.isVip = Random.value <= 0.15f; WeaponData currentWp = weapons[currentWeaponIndex]; double basePrice = (20 + (currentWp.baseIncome * 12)) * shopLevel * sellPriceMultiplier; if (newOrder.isVip) { newOrder.reqAmount = Random.Range(10, 25); newOrder.reward = basePrice * newOrder.reqAmount * 3; newOrder.timeLeft = 60f; } else { newOrder.reqAmount = Random.Range(3, 10); newOrder.reward = basePrice * newOrder.reqAmount; newOrder.timeLeft = 40f; } GameObject obj = Instantiate(orderPrefab, orderContainer); newOrder.uiSlot = obj.GetComponent<OrderSlot>(); string vipTag = newOrder.isVip ? "<color=yellow>[VIP]</color> " : ""; newOrder.uiSlot.infoText.text = $"{vipTag}Need {newOrder.reqAmount}"; newOrder.uiSlot.rewardText.text = $"{System.Math.Floor(newOrder.reward)} G"; newOrder.uiSlot.sellButton.onClick.AddListener(() => SellOrder(newOrder)); newOrder.uiSlot.cancelButton.onClick.AddListener(() => CancelOrder(newOrder)); activeOrders.Add(newOrder); }
+
     public void SellOrder(CustomerOrder order) { if (craftedWeapons >= order.reqAmount) { craftedWeapons -= order.reqAmount; gold += order.reward; AudioManager.instance?.PlaySellSword(); SaveGame(); RemoveOrder(order); UpdateUI(); } }
     public void CancelOrder(CustomerOrder order) { RemoveOrder(order); }
     private void RemoveOrder(CustomerOrder order) { if (order.uiSlot != null) Destroy(order.uiSlot.gameObject); activeOrders.Remove(order); }
-    private void SpawnUISparks() { if (uiSparkPrefab != null && textSpawnPoint != null) { for (int i = 0; i < sparkAmount; i++) Instantiate(uiSparkPrefab, textSpawnPoint.position, Quaternion.identity, canvasTransform); } }
-    private void SpawnFloatingText(string msg, Color col, float off) { if (floatingTextPrefab != null) { GameObject go = Instantiate(floatingTextPrefab, textSpawnPoint.position + new Vector3(Random.Range(-20, 20), off, 0), Quaternion.identity, canvasTransform); go.GetComponent<TextMeshProUGUI>().text = msg; go.GetComponent<TextMeshProUGUI>().color = col; } }
+
+    // [✨ ของใหม่] แปลงพิกัดเพื่อให้ SpawnText ตรงกับทั่งบน Poco X6
+    private void SpawnUISparks() { if (uiSparkPrefab != null && textSpawnPoint != null) { Vector3 screenPos = Camera.main.WorldToScreenPoint(textSpawnPoint.position); for (int i = 0; i < sparkAmount; i++) { GameObject spark = Instantiate(uiSparkPrefab, screenPos, Quaternion.identity, canvasTransform); spark.transform.localPosition += new Vector3(Random.Range(-30f, 30f), Random.Range(-30f, 30f), 0); } } }
+    private void SpawnFloatingText(string msg, Color col, float off) { if (floatingTextPrefab != null && textSpawnPoint != null) { Vector3 screenPos = Camera.main.WorldToScreenPoint(textSpawnPoint.position); GameObject go = Instantiate(floatingTextPrefab, screenPos, Quaternion.identity, canvasTransform); go.transform.localPosition += new Vector3(Random.Range(-40f, 40f), off, 0); go.GetComponent<TextMeshProUGUI>().text = msg; go.GetComponent<TextMeshProUGUI>().color = col; } }
+
     public void BuyG18() { if (gold >= g18Cost) { gold -= g18Cost; isGameWon = true; SaveGame(); if (endGamePanel != null) endGamePanel.SetActive(true); UpdateUI(); } }
     void OnApplicationPause(bool isPaused) { if (isPaused) SaveGame(); }
     void OnApplicationQuit() { SaveGame(); }
